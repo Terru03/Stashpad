@@ -669,7 +669,7 @@ test("import with an unknown --format is a usage error before the file is read (
   const missing = join(dir, "no-such-file.jsonl");
   const bogus = harness();
   assert.equal(await run(["import", missing, "--dir", dir, "--format", "bogus"], bogus.io), 2);
-  assert.match(bogus.err.join("\n"), /import --format must be jsonl or text/);
+  assert.deepEqual(bogus.err, ['import --format must be jsonl or text, not "bogus".\nRun "stashpad --help" for all commands.']);
 
   // The two real formats still queue.
   const jsonl = join(dir, "in.jsonl");
@@ -683,6 +683,18 @@ test("import with an unknown --format is a usage error before the file is read (
   const asText = harness();
   assert.equal(await run(["import", text, "--dir", freshDir(), "--format", "text"], asText.io), 0);
   assert.match(asText.out.join("\n"), /^Queued 1 memories for review from /);
+});
+
+test("export with an unknown --format names it and writes nothing", async () => {
+  const dir = freshDir();
+  const file = join(dir, "export.txt");
+  for (const [format, quoted] of [["csv", '"csv"'], ['csv"text', '"csv\\"text"']]) {
+    const rejected = harness();
+    assert.equal(await run(["export", "--dir", dir, "--format", format, "--out", file], rejected.io), 2);
+    assert.deepEqual(rejected.err, [`export --format must be jsonl or markdown, not ${quoted}.\nRun "stashpad --help" for all commands.`]);
+    assert.deepEqual(rejected.out, []);
+    assert.equal(existsSync(file), false);
+  }
 });
 
 // #127: the restore preview is the safe way to check a name first, so it must

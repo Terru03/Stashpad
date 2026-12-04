@@ -510,7 +510,9 @@ function cmdReject(io, dir, id, values) {
 
 function cmdImport(io, dir, file, values) {
   const format = values.format ?? (file.endsWith(".jsonl") ? "jsonl" : "text");
-  if (!["jsonl", "text"].includes(format)) return usageError(io, "import --format must be jsonl or text");
+  if (!["jsonl", "text"].includes(format)) {
+    return usageError(io, `import --format must be jsonl or text, not ${JSON.stringify(format)}.`);
+  }
   const content = readFileSync(file, "utf8");
   const { queued, skipped } = importMemories(dir, content, {
     format,
@@ -575,7 +577,9 @@ async function cmdUi(io, dir, values) {
 function cmdExport(io, dir, values) {
   if (encryptionOf(dir) !== null) io.stderr("note: this store is encrypted; the export is plain text. Keep it somewhere safe.");
   const format = values.format ?? "jsonl";
-  if (!["jsonl", "markdown"].includes(format)) return usageError(io, "export --format must be jsonl or markdown");
+  if (!["jsonl", "markdown"].includes(format)) {
+    return usageError(io, `export --format must be jsonl or markdown, not ${JSON.stringify(format)}.`);
+  }
   const exporter = format === "markdown" ? exportMarkdown : exportMemories;
   const { text, count, skipped } = exporter(dir, { includeEnded: values.all === true });
   for (const item of skipped) io.stderr(`skipped ${item.file}: ${item.reason}`);
